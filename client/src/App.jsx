@@ -6,6 +6,8 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
 import ProjectDetailsPage from './pages/ProjectDetailsPage';
+import ProjectIssuesPage from './pages/ProjectIssuesPage';
+import IssueDetailsPage from './pages/IssueDetailsPage';
 
 function App() {
   return (
@@ -20,6 +22,8 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/projects/:id" element={<ProjectDetailsPage />} />
+            <Route path="/projects/:projectId/issues" element={<ProjectIssuesPage />} />
+            <Route path="/issues/:id" element={<IssueDetailsPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/dashboard" replace />} />

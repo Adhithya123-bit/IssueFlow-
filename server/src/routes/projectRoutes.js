@@ -8,6 +8,7 @@ import {
   addProjectMember,
   removeProjectMember,
 } from '../controllers/projectController.js';
+import { createIssue, getProjectIssues } from '../controllers/issueController.js';
 import { protect } from '../middleware/authMiddleware.js';
 
 const router = Router();
@@ -21,5 +22,8 @@ router.put('/:id', updateProject);
 router.delete('/:id', deleteProject);
 router.post('/:id/members', addProjectMember);
 router.delete('/:id/members/:userId', removeProjectMember);
+
+router.post('/:projectId/issues', createIssue);
+router.get('/:projectId/issues', getProjectIssues);
 
 export default router;

@@ -184,25 +184,33 @@ export default function ProjectDetailsPage() {
                   </p>
                 </div>
 
-                {isOwner && (
-                  <div className="flex shrink-0 gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setIsEditOpen(true)}
-                      className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
-                    >
-                      Edit Project
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleDeleteProject}
-                      disabled={isDeleting}
-                      className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 disabled:opacity-60"
-                    >
-                      {isDeleting ? 'Deleting...' : 'Delete'}
-                    </button>
-                  </div>
-                )}
+                <div className="flex shrink-0 flex-wrap gap-2.5">
+                  <Link
+                    to={`/projects/${project._id}/issues`}
+                    className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+                  >
+                    View Issues &rarr;
+                  </Link>
+                  {isOwner && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setIsEditOpen(true)}
+                        className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+                      >
+                        Edit Project
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDeleteProject}
+                        disabled={isDeleting}
+                        className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 disabled:opacity-60"
+                      >
+                        {isDeleting ? 'Deleting...' : 'Delete'}
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
 
               <div className="mt-6 grid gap-4 border-t border-slate-800 pt-5 text-sm sm:grid-cols-3">
