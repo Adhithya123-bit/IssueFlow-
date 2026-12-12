@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import Navbar from '../components/Navbar';
+import AppLayout from '../components/AppLayout';
 import IssueFormModal from '../components/IssueFormModal';
+import KanbanBoard from '../components/KanbanBoard';
 import { IssuePriorityBadge, IssueStatusBadge } from '../components/IssueBadges';
 import { fetchProjectById } from '../api/projects';
-import { createIssue, fetchProjectIssues } from '../api/issues';
+import { createIssue, fetchProjectIssues, updateIssueStatus } from '../api/issues';
 
 const formatDate = (value) => {
   if (!value) return 'No due date';
@@ -31,6 +32,8 @@ export default function ProjectIssuesPage() {
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [viewMode, setViewMode] = useState('list'); // list | kanban
+  const [updatingIssueId, setUpdatingIssueId] = useState('');
 
   const projectUsers = useMemo(() => {
     if (!project) return [];
@@ -79,11 +82,24 @@ export default function ProjectIssuesPage() {
     setSuccessMessage(`Issue "${created.title}" created.`);
   };
 
-  return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <Navbar />
+  const handleKanbanStatusChange = async (issueId, nextStatus) => {
+    setUpdatingIssueId(issueId);
+    setError('');
+    setSuccessMessage('');
+    try {
+      const updated = await updateIssueStatus(issueId, nextStatus);
+      setIssues((prev) => prev.map((item) => (item._id === issueId ? updated : item)));
+      setSuccessMessage(`Updated "${updated.title}" status.`);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to update issue status.');
+    } finally {
+      setUpdatingIssueId('');
+    }
+  };
 
-      <main className="mx-auto max-w-6xl px-6 py-8">
+  return (
+    <AppLayout>
+      <div>
         <div className="mb-4 flex items-center gap-2 text-sm">
           <Link to="/dashboard" className="text-indigo-400 hover:text-indigo-300">
             Projects
@@ -106,16 +122,47 @@ export default function ProjectIssuesPage() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setSuccessMessage('');
-              setIsCreateOpen(true);
-            }}
-            className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500"
-          >
-            + Create Issue
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <div
+              role="group"
+              aria-label="Issue view mode"
+              className="inline-flex rounded-lg border border-slate-800 bg-slate-900 p-1"
+            >
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                  viewMode === 'list'
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                List
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('kanban')}
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                  viewMode === 'kanban'
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                Kanban
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSuccessMessage('');
+                setIsCreateOpen(true);
+              }}
+              className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500"
+            >
+              + Create Issue
+            </button>
+          </div>
         </div>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -202,13 +249,19 @@ export default function ProjectIssuesPage() {
                 : 'Create the first issue to start tracking work.'}
             </p>
           </div>
+        ) : viewMode === 'kanban' ? (
+          <KanbanBoard
+            issues={issues}
+            updatingIssueId={updatingIssueId}
+            onStatusChange={handleKanbanStatusChange}
+          />
         ) : (
           <div className="mt-6 space-y-3">
             {issues.map((issue) => (
               <Link
                 key={issue._id}
                 to={`/issues/${issue._id}`}
-                className="block rounded-xl border border-slate-800 bg-slate-900 p-5 transition hover:border-indigo-500/50 hover:bg-slate-900/90"
+                className="glass-card block p-5 transition hover:border-indigo-400/40"
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
@@ -238,7 +291,7 @@ export default function ProjectIssuesPage() {
             ))}
           </div>
         )}
-      </main>
+      </div>
 
       <IssueFormModal
         isOpen={isCreateOpen}
@@ -246,6 +299,6 @@ export default function ProjectIssuesPage() {
         onClose={() => setIsCreateOpen(false)}
         onSubmit={handleCreateIssue}
       />
-    </div>
+    </AppLayout>
   );
 }

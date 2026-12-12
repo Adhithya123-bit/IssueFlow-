@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import Navbar from '../components/Navbar';
+import AppLayout from '../components/AppLayout';
 import IssueFormModal from '../components/IssueFormModal';
+import ActivityTimeline from '../components/ActivityTimeline';
 import { IssuePriorityBadge, IssueStatusBadge } from '../components/IssueBadges';
 import { useAuth } from '../context/AuthContext';
+import { fetchIssueActivities } from '../api/activities';
 import {
   assignIssue,
   createIssueComment,
@@ -57,6 +59,36 @@ export default function IssueDetailsPage() {
   const [commentText, setCommentText] = useState('');
   const [isPostingComment, setIsPostingComment] = useState(false);
 
+  const [activities, setActivities] = useState([]);
+  const [activityPage, setActivityPage] = useState(1);
+  const [hasMoreActivities, setHasMoreActivities] = useState(false);
+  const [isLoadingActivities, setIsLoadingActivities] = useState(true);
+  const [isLoadingMoreActivities, setIsLoadingMoreActivities] = useState(false);
+  const [activityError, setActivityError] = useState('');
+
+  const loadActivities = useCallback(
+    async (targetPage = 1, append = false) => {
+      if (append) {
+        setIsLoadingMoreActivities(true);
+      } else {
+        setIsLoadingActivities(true);
+      }
+      setActivityError('');
+      try {
+        const data = await fetchIssueActivities(id, { page: targetPage, limit: 10 });
+        setActivities((prev) => (append ? [...prev, ...data.activities] : data.activities));
+        setActivityPage(targetPage);
+        setHasMoreActivities(Boolean(data.pagination?.hasMore));
+      } catch (err) {
+        setActivityError(err.response?.data?.message || 'Failed to load activity timeline.');
+      } finally {
+        setIsLoadingActivities(false);
+        setIsLoadingMoreActivities(false);
+      }
+    },
+    [id]
+  );
+
   const loadIssueAndComments = useCallback(async () => {
     setIsLoading(true);
     setError('');
@@ -76,7 +108,8 @@ export default function IssueDetailsPage() {
 
   useEffect(() => {
     loadIssueAndComments();
-  }, [loadIssueAndComments]);
+    loadActivities(1, false);
+  }, [loadIssueAndComments, loadActivities]);
 
   const projectUsers = useMemo(() => {
     if (!issue?.project) return [];
@@ -100,6 +133,7 @@ export default function IssueDetailsPage() {
     const updated = await updateIssue(id, payload);
     setIssue(updated);
     setFeedback({ type: 'success', message: 'Issue updated successfully.' });
+    loadActivities(1, false);
   };
 
   const handleDeleteIssue = async () => {
@@ -131,6 +165,7 @@ export default function IssueDetailsPage() {
       const updated = await updateIssueStatus(id, nextStatus);
       setIssue(updated);
       setFeedback({ type: 'success', message: 'Issue status updated.' });
+      loadActivities(1, false);
     } catch (err) {
       setFeedback({
         type: 'error',
@@ -151,6 +186,7 @@ export default function IssueDetailsPage() {
       const updated = await assignIssue(id, nextAssignee || null);
       setIssue(updated);
       setFeedback({ type: 'success', message: 'Issue assignment updated.' });
+      loadActivities(1, false);
     } catch (err) {
       setFeedback({
         type: 'error',
@@ -177,6 +213,7 @@ export default function IssueDetailsPage() {
       const created = await createIssueComment(id, trimmed);
       setComments((prev) => [...prev, created]);
       setCommentText('');
+      loadActivities(1, false);
     } catch (err) {
       setFeedback({
         type: 'error',
@@ -188,10 +225,8 @@ export default function IssueDetailsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <Navbar />
-
-      <main className="mx-auto max-w-5xl px-6 py-8">
+    <AppLayout>
+      <div className="mx-auto max-w-5xl">
         {issue?.project && (
           <div className="mb-6 flex items-center gap-2 text-sm">
             <Link to="/dashboard" className="text-indigo-400 hover:text-indigo-300">
@@ -233,7 +268,7 @@ export default function IssueDetailsPage() {
               </div>
             )}
 
-            <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-lg">
+            <section className="glass-card p-6">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -327,7 +362,7 @@ export default function IssueDetailsPage() {
               </div>
             </section>
 
-            <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-lg">
+            <section className="glass-card p-6">
               <h2 className="text-lg font-semibold text-white">
                 Comments ({comments.length})
               </h2>
@@ -382,9 +417,18 @@ export default function IssueDetailsPage() {
                 </div>
               </form>
             </section>
+
+            <ActivityTimeline
+              activities={activities}
+              isLoading={isLoadingActivities}
+              isLoadingMore={isLoadingMoreActivities}
+              hasMore={hasMoreActivities}
+              error={activityError}
+              onLoadMore={() => loadActivities(activityPage + 1, true)}
+            />
           </div>
         ) : null}
-      </main>
+      </div>
 
       <IssueFormModal
         isOpen={isEditOpen}
@@ -393,6 +437,6 @@ export default function IssueDetailsPage() {
         onClose={() => setIsEditOpen(false)}
         onSubmit={handleUpdateIssue}
       />
-    </div>
+    </AppLayout>
   );
 }

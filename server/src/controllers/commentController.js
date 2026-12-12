@@ -1,6 +1,7 @@
 import Comment from '../models/Comment.js';
 import Issue from '../models/Issue.js';
 import { isProjectAccessible, isValidObjectId } from '../utils/projectAccess.js';
+import { notifyUsers, recordActivity } from '../services/activityNotificationService.js';
 
 const loadIssueWithAccess = async (issueId, userId) => {
   if (!isValidObjectId(issueId)) {
@@ -41,13 +42,33 @@ export const createComment = async (req, res, next) => {
       });
     }
 
+    const { issue } = access;
     const comment = await Comment.create({
-      issue: access.issue._id,
+      issue: issue._id,
       author: req.user.id,
       content,
     });
 
     const populated = await Comment.findById(comment._id).populate('author', 'name email role');
+
+    await Promise.all([
+      recordActivity({
+        projectId: issue.project._id,
+        issueId: issue._id,
+        actorId: req.user.id,
+        action: 'comment_added',
+        description: `${req.user.name} added a comment.`,
+        metadata: { commentId: comment._id.toString() },
+      }),
+      notifyUsers({
+        recipientIds: [issue.reporter, issue.assignee],
+        senderId: req.user.id,
+        project: issue.project,
+        issueId: issue._id,
+        type: 'comment_added',
+        message: `${req.user.name} commented on "${issue.title}".`,
+      }),
+    ]);
 
     return res.status(201).json({
       status: 'success',

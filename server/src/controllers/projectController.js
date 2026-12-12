@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import Project, { PROJECT_STATUSES } from '../models/Project.js';
 import User from '../models/User.js';
+import Issue from '../models/Issue.js';
 
 const USER_PUBLIC_FIELDS = 'name email role';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -368,6 +369,84 @@ export const removeProjectMember = async (req, res, next) => {
     return res.status(200).json({
       status: 'success',
       project: populated,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const getProjectWorkload = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ status: 'error', message: 'Invalid project ID.' });
+    }
+
+    const project = await populateProject(Project.findById(id));
+    if (!project) {
+      return res.status(404).json({ status: 'error', message: 'Project not found.' });
+    }
+
+    if (!isProjectAccessible(project, req.user.id)) {
+      return res.status(403).json({
+        status: 'error',
+        message: 'You do not have permission to view workload for this project.',
+      });
+    }
+
+    const stats = await Issue.aggregate([
+      { $match: { project: project._id, assignee: { $ne: null } } },
+      {
+        $group: {
+          _id: '$assignee',
+          assignedCount: { $sum: 1 },
+          completedCount: {
+            $sum: { $cond: [{ $eq: ['$status', 'done'] }, 1, 0] },
+          },
+        },
+      },
+    ]);
+
+    const statsByUserId = new Map(
+      stats.map((s) => [s._id.toString(), { assigned: s.assignedCount, completed: s.completedCount }])
+    );
+
+    const participants = [];
+    if (project.owner) {
+      participants.push({ user: project.owner, isOwner: true });
+    }
+    for (const member of project.members || []) {
+      if (getIdString(member) !== getIdString(project.owner)) {
+        participants.push({ user: member, isOwner: false });
+      }
+    }
+
+    const workload = participants.map(({ user, isOwner }) => {
+      const userId = getIdString(user);
+      const userStats = statsByUserId.get(userId) || { assigned: 0, completed: 0 };
+      const pendingCount = userStats.assigned - userStats.completed;
+      const completionPercentage =
+        userStats.assigned > 0
+          ? Math.round((userStats.completed / userStats.assigned) * 100)
+          : 0;
+
+      return {
+        user: {
+          _id: userId,
+          name: user.name,
+          email: user.email,
+        },
+        isOwner,
+        assignedCount: userStats.assigned,
+        completedCount: userStats.completed,
+        pendingCount,
+        completionPercentage,
+      };
+    });
+
+    return res.status(200).json({
+      status: 'success',
+      workload,
     });
   } catch (error) {
     return next(error);

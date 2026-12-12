@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import Navbar from '../components/Navbar';
+import AppLayout from '../components/AppLayout';
 import ProjectStatusBadge from '../components/ProjectStatusBadge';
 import ProjectFormModal from '../components/ProjectFormModal';
+import TeamWorkloadCard from '../components/TeamWorkloadCard';
 import { useAuth } from '../context/AuthContext';
 import {
   addProjectMember,
   deleteProject,
   fetchProjectById,
+  fetchProjectWorkload,
   removeProjectMember,
   updateProject,
 } from '../api/projects';
@@ -40,6 +42,23 @@ export default function ProjectDetailsPage() {
   const [isAddingMember, setIsAddingMember] = useState(false);
   const [removingUserId, setRemovingUserId] = useState('');
 
+  const [workload, setWorkload] = useState([]);
+  const [isLoadingWorkload, setIsLoadingWorkload] = useState(true);
+  const [workloadError, setWorkloadError] = useState('');
+
+  const loadWorkload = useCallback(async () => {
+    setIsLoadingWorkload(true);
+    setWorkloadError('');
+    try {
+      const data = await fetchProjectWorkload(id);
+      setWorkload(data);
+    } catch (err) {
+      setWorkloadError(err.response?.data?.message || 'Unable to load team workload.');
+    } finally {
+      setIsLoadingWorkload(false);
+    }
+  }, [id]);
+
   const loadProject = useCallback(async () => {
     setIsLoading(true);
     setError('');
@@ -55,7 +74,8 @@ export default function ProjectDetailsPage() {
 
   useEffect(() => {
     loadProject();
-  }, [loadProject]);
+    loadWorkload();
+  }, [loadProject, loadWorkload]);
 
   const isOwner = Boolean(project && user && project.owner?._id === user.id);
 
@@ -103,6 +123,7 @@ export default function ProjectDetailsPage() {
       setProject(updated);
       setMemberEmail('');
       setFeedback({ type: 'success', message: `Added ${email} to the project.` });
+      loadWorkload();
     } catch (err) {
       setFeedback({
         type: 'error',
@@ -122,6 +143,7 @@ export default function ProjectDetailsPage() {
       const updated = await removeProjectMember(id, memberId);
       setProject(updated);
       setFeedback({ type: 'success', message: `Removed ${memberName} from the project.` });
+      loadWorkload();
     } catch (err) {
       setFeedback({
         type: 'error',
@@ -133,10 +155,8 @@ export default function ProjectDetailsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <Navbar />
-
-      <main className="mx-auto max-w-5xl px-6 py-8">
+    <AppLayout>
+      <div className="space-y-6">
         <div className="mb-6">
           <Link
             to="/dashboard"
@@ -170,7 +190,7 @@ export default function ProjectDetailsPage() {
               </div>
             )}
 
-            <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-lg">
+            <section className="glass-card p-6">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <div className="flex flex-wrap items-center gap-3">
@@ -230,7 +250,7 @@ export default function ProjectDetailsPage() {
               </div>
             </section>
 
-            <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-lg">
+            <section className="glass-card p-6">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-lg font-semibold text-white">Team Members</h2>
@@ -302,9 +322,15 @@ export default function ProjectDetailsPage() {
                 )}
               </ul>
             </section>
+
+            <TeamWorkloadCard
+              workload={workload}
+              isLoading={isLoadingWorkload}
+              error={workloadError}
+            />
           </div>
         ) : null}
-      </main>
+      </div>
 
       <ProjectFormModal
         isOpen={isEditOpen}
@@ -312,6 +338,6 @@ export default function ProjectDetailsPage() {
         onClose={() => setIsEditOpen(false)}
         onSubmit={handleUpdateProject}
       />
-    </div>
+    </AppLayout>
   );
 }

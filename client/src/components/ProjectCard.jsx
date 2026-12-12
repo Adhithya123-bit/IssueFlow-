@@ -18,7 +18,7 @@ export default function ProjectCard({ project }) {
   return (
     <Link
       to={`/projects/${project._id}`}
-      className="group flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-md transition hover:border-indigo-500/50 hover:bg-slate-900/90"
+      className="glass-card group flex flex-col justify-between p-5 transition duration-200 hover:-translate-y-0.5 hover:border-indigo-400/40"
     >
       <div>
         <div className="flex items-start justify-between gap-3">

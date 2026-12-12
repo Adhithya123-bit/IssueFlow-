@@ -7,6 +7,7 @@ import {
   updateIssueStatus,
 } from '../controllers/issueController.js';
 import { createComment, getIssueComments } from '../controllers/commentController.js';
+import { getIssueActivities } from '../controllers/activityController.js';
 import { protect } from '../middleware/authMiddleware.js';
 
 const router = Router();
@@ -21,5 +22,7 @@ router.patch('/:id/assign', assignIssue);
 
 router.post('/:id/comments', createComment);
 router.get('/:id/comments', getIssueComments);
+
+router.get('/:id/activities', getIssueActivities);
 
 export default router;

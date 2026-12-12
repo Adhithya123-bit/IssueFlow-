@@ -66,19 +66,25 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl">
+    <main className="min-h-screen flex items-center justify-center p-6">
+      <div className="glass-card w-full max-w-md p-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold tracking-tight text-white">Sign in to IssueFlow</h1>
+          <div className="mb-4 flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 text-xs font-bold text-white shadow-md">
+              IF
+            </span>
+            <span className="text-base font-bold tracking-tight text-white">IssueFlow</span>
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-white">Welcome back</h1>
           <p className="mt-1 text-sm text-slate-400">
-            Access your projects and issue tracking workspace.
+            Sign in to access your projects and issue tracking workspace.
           </p>
         </div>
 
         {apiError && (
           <div
             role="alert"
-            className="mb-5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
+            className="mb-5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
           >
             {apiError}
           </div>
@@ -97,7 +103,7 @@ export default function LoginPage() {
               value={formData.email}
               onChange={handleChange}
               placeholder="you@example.com"
-              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="glass-input mt-1.5 w-full px-3.5 py-2.5"
             />
             {fieldErrors.email && (
               <p className="mt-1 text-xs text-rose-400">{fieldErrors.email}</p>
@@ -116,7 +122,7 @@ export default function LoginPage() {
               value={formData.password}
               onChange={handleChange}
               placeholder="••••••••"
-              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="glass-input mt-1.5 w-full px-3.5 py-2.5"
             />
             {fieldErrors.password && (
               <p className="mt-1 text-xs text-rose-400">{fieldErrors.password}</p>
@@ -126,7 +132,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="mt-2 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn-primary mt-2 w-full"
           >
             {isSubmitting ? 'Signing in...' : 'Sign in'}
           </button>

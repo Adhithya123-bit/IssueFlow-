@@ -38,3 +38,8 @@ export const removeProjectMember = async (projectId, userId) => {
   const { data } = await apiClient.delete(`/projects/${projectId}/members/${userId}`);
   return data.project;
 };
+
+export const fetchProjectWorkload = async (projectId) => {
+  const { data } = await apiClient.get(`/projects/${projectId}/workload`);
+  return data.workload;
+};
